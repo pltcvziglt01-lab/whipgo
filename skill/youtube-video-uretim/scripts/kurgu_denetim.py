@@ -687,6 +687,21 @@ def _sayim(olaylar, B, dakika, ad, birim='giris'):
     return out, f"{len(olaylar)}/{tavan}" + (f" ({len(yakin)} yakin)" if yakin else '')
 
 
+def kart_veri_denetle(veri):
+    """Kartin cizilemeyecek verisi render oncesi FAIL: karsilastirma degeri sayi degilse Kart.tsx 'NaN' basar (predateur v02 'LE REPAS 1 t / LA VIE')."""
+    out, t = [], 0.0
+    fps = veri.get('fps') or 30
+    for c in veri.get('cekimler') or []:
+        k = c.get('kart') or {}
+        if k.get('tur') == 'karsilastirma':
+            for yan in ('sol', 'sag'):
+                d = (k.get(yan) or {}).get('deger')
+                if isinstance(d, bool) or not isinstance(d, (int, float)):
+                    out.append(('FAIL', 'kart-veri', round(t, 1), f"karsilastirma {yan} degeri sayi degil ({d!r}) -> ekranda NaN; sayi ver ya da degisim/kelime kartina cevir", None))
+        t += (c.get('kare') or 0) / fps
+    return out
+
+
 def efekt_denetle(props):
     """EFEKT BUTCESI (Dna.tsx EFEKT_BUTCE): letterbox girisi, cerceve girisi, vurus paketi, imza gecis, zoom-darbe kamera
     + yumusak gecis araligi (< 1,5 sn FAIL, < YUMUSAK_ARA_SN UYARI). Plan verisinden, render'siz."""
@@ -1118,6 +1133,7 @@ def main():
         ozet['sahne turu dagilimi'] = dagilim_ozet(cek, ref)
         eb, eo = efekt_denetle(props)
         bulgular += eb
+        bulgular += kart_veri_denetle(veri)
         ozet['efekt butcesi'] = ' · '.join(f"{k} {v}" for k, v in eo.items())
         co = cerceve_olc(props)
         bulgular += cerceve_bulgu(co)
