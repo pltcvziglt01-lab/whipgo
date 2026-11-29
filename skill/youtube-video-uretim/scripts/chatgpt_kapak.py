@@ -126,6 +126,10 @@ def gonder(port, istem, cikti):
         referans_yukle(s, istem['referans'])
     s.tikla(*d['kutu'])
     time.sleep(0.5)
+    # ChatGPT gonderilmemis taslagi ayni profildeki YENI sohbetlere geri yukler (baska sekmenin/oturumun istemi karisir): once kutuyu bosalt
+    s.js("""(() => { const e = document.querySelector('#prompt-textarea') || document.querySelector('[contenteditable="true"]');
+            if (!e) return; e.focus(); document.execCommand('selectAll', false, null); document.execCommand('delete', false, null); })()""")
+    time.sleep(0.5)
     s.gonder('Input.insertText', text=istem['istem'])
     time.sleep(1.5)
     b = None
@@ -139,6 +143,15 @@ def gonder(port, istem, cikti):
     else:
         s.tus('Enter', 13)
     time.sleep(3)
+    # yerlesim kayarsa (or. vidIQ bandi sonradan yuklenir) koordinat tiklamasi bosa gider: istem kutuda duruyorsa dugmeye JS ile bas
+    # dugme taslak geri yuklenirken kisa sure pasif kalabilir: olcut istem kutusunun dolu kalmasi (bos = gonderildi)
+    for _ in range(10):
+        dolu = s.js("""(() => { const e = document.querySelector('#prompt-textarea'); return !!(e && e.innerText.trim().length > 20); })()""")
+        if not dolu:
+            break
+        s.js("""(() => { const b = document.querySelector('[data-testid="send-button"]') || document.querySelector('button[aria-label*="Send"]') ||
+                document.querySelector('button[aria-label*="Gönder"]'); if (b && !b.disabled) b.click(); })()""")
+        time.sleep(2)
     s.ekran(os.path.join(cikti, f"{istem['ad']}-gonderildi.png"))
     return {'ad': istem['ad'], 'sekme': t['id'], 'durum': 'GONDERILDI', 'ws': t['webSocketDebuggerUrl'], 'istem_on': istem['istem'][:60]}
 
