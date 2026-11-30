@@ -37,6 +37,7 @@ except Exception:
 BURASI = os.path.dirname(os.path.abspath(__file__))
 ONCE = 0.06       # kesim kelimenin baslangicindan bu kadar once
 EN_AZ = 0.6       # bolunmus cekim en az (sn)
+YAVAS_EN_AZ = 0.5  # klip cekimden kisaysa en yavas oynatma hizi (donmus kare yerine)
 
 
 def jy(y):
@@ -238,7 +239,13 @@ def kur(plan, kok, rakip):
                 uyar.append(f"kaynak yok: {yk}")
             elif c['kb'] + kare / fps > ks:
                 yeni = max(0.0, ks - kare / fps)
-                uyar.append(f"#{len(out)} '{tag}': kb {c['kb']:.1f} + {kare / fps:.1f} sn > klip {ks:.1f} sn -> kb {yeni:.1f}" + (' (klip cekimden kisa: son kare donar)' if ks < kare / fps else ''))
+                ek = ''
+                if ks < kare / fps:
+                    # klip cekimden kisa: donmus son kare yerine yavas oynatma (en az YAVAS_EN_AZ x); yine yetmezse son kare donar
+                    hiz = max(YAVAS_EN_AZ, round((ks - 0.1) / (kare / fps), 3))
+                    c['hiz'] = hiz
+                    ek = f' (klip cekimden kisa: yavas oynatma x{hiz:.2f}' + (', yine de son kare donar)' if ks / hiz < kare / fps else ')')
+                uyar.append(f"#{len(out)} '{tag}': kb {c['kb']:.1f} + {kare / fps:.1f} sn > klip {ks:.1f} sn -> kb {yeni:.1f}" + ek)
                 c['kb'] = round(yeni, 3)
         out.append(c)
     toplam = sum(c['kare'] for c in out)

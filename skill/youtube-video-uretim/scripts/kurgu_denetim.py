@@ -196,7 +196,7 @@ def plan_ogeleri(veri, dna=None):
         if k:
             sr = sira[k.get('tur')] = sira.get(k.get('tur'), -1) + 1
             anahtar = kart_anahtar(dna, k, sr)
-        cek.append({'i': i, 'bas': bas, 'son': son, 'sure': son - bas, 'tag': c.get('tag'), 'kb': c.get('kb', 0),
+        cek.append({'i': i, 'bas': bas, 'son': son, 'sure': son - bas, 'tag': c.get('tag'), 'kb': c.get('kb', 0), 'hiz': c.get('hiz') or 1,
                     'kart': (k or {}).get('tur'), 'anahtar': anahtar, 'tur': sahne_turu(c), 'etiket': bool(c.get('etiket')), 'flas': bool(c.get('flas'))})
         ky = kart_yazi(k, anahtar or '') if k else None
         if ky:
@@ -297,7 +297,7 @@ def tekrar_denetle(cek, ref_dongu=None, ad='hareket'):
     for c in cek:
         if not c.get('tag') or (c.get('kart') and c.get('kart') not in ('kelime', 'coklu')):
             continue
-        a, b = c['kb'], c['kb'] + c['sure']
+        a, b = c['kb'], c['kb'] + c['sure'] * c.get('hiz', 1)   # yavas oynatmada kaynakta daha kisa pencere
         for (pa, pb, pi) in gorulen.get(c['tag'], []):
             if min(b, pb) - max(a, pa) > 0.5 and c['i'] - pi > 1:
                 bulgular.append(('UYARI', 'ayni-goruntu-tekrar', f"#{pi} ve #{c['i']} {c['bas']:.1f}s", f"'{c['tag']}' kaynaginin ayni {min(b, pb) - max(a, pa):.1f} sn'lik parcasi iki kez", None))

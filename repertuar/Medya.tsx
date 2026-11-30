@@ -78,12 +78,12 @@ const kameraKayma = (a: KameraDurum, b: KameraDurum, W: number, H: number) => {
   return m;
 };
 
-export type MedyaKaynak = { src: string; video?: boolean; bas?: number; derece?: string };
+export type MedyaKaynak = { src: string; video?: boolean; bas?: number; derece?: string; /** oynatma hizi (<1 yavas; sahne_kur klip cekimden kisaysa yazar) */ hiz?: number };
 const Ham: React.FC<{ m: MedyaKaynak; style?: React.CSSProperties }> = ({ m, style }) => {
   const { fps } = useVideoConfig();
   const st: React.CSSProperties = { width: '100%', height: '100%', objectFit: 'cover', filter: m.derece, ...style };
   const src = m.src.startsWith('http') ? m.src : staticFile(m.src);
-  return m.video ? <OffthreadVideo muted src={src} startFrom={Math.round((m.bas || 0) * fps)} style={st} /> : <Img src={src} style={st} />;
+  return m.video ? <OffthreadVideo muted src={src} startFrom={Math.round((m.bas || 0) * fps)} playbackRate={m.hiz || 1} style={st} /> : <Img src={src} style={st} />;
 };
 
 /** kamera verilmezse yavas itme (foto NEFES.foto, video NEFES.video); kamera='sabit' -> NEFES.sabit nefes.

@@ -46,7 +46,7 @@ export type HudIstek = { tip: HudTip; deger?: number; baslangic?: number; birim?
  *  kosede, kelime karti ust ortada, altyazi ust ucte birde (bizim yazimiz gomulu yazinin ustune binmez).
  *  odak: cekimin konusu [x, y, gen, yuk] (0..1; istege bagli): odak-karartma penceresi ve nesne-dalisi gecis noktasi buradan.
  *  hud: kalici HUD baslat (HudIstek) ya da bitir (false). */
-export type Cekim = { kare: number; tag: string; kb: number; kart?: Kart | null; etiket?: string | null; flas?: boolean; src?: string; video?: boolean;
+export type Cekim = { kare: number; tag: string; kb: number; /** klip oynatma hizi (sahne_kur: klip cekimden kisa -> yavas) */ hiz?: number; kart?: Kart | null; etiket?: string | null; flas?: boolean; src?: string; video?: boolean;
   etiket_ust?: boolean; odak?: [number, number, number, number]; hud?: HudIstek | false | null;
   /** kaynak kunyesi / AI etiketi (sahne_kur plan 'kunye'): medya gorunen cekimde sag alt kose */
   kunye?: string;
@@ -311,7 +311,7 @@ export const VideoDna: React.FC<{ dna: Dna; veri: SahneVeri; presetler?: any[]; 
     // kaynaksiz cekim (src yok, tag yok): yalniz kartlar olabilir; kart DNA zemininde cizilir ("null.mp4" aranmaz)
     const src = c.src || (c.tag ? `${veri.klasor}/kaynak/${c.tag}.mp4` : '');
     const video = !!src && (c.video ?? !RESIM.test(src));
-    const kaynak: MedyaKaynak | undefined = !src ? undefined : video ? { src, video: true, bas: c.kb } : { src };
+    const kaynak: MedyaKaynak | undefined = !src ? undefined : video ? { src, video: true, bas: c.kb, hiz: c.hiz } : { src };
     const k = c.kart || null;
     const s = k ? (sira[k.tur] = (sira[k.tur] ?? -1) + 1) : 0;
     // vurgu (preset zoom/sarsinti) YALNIZ goruntuye: yaziya uygulanirsa (eski hali) kelime karti/alt bant kadrajdan tasar
