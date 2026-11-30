@@ -13,7 +13,7 @@ Kullanim:
 sfx.json: [{"dosya": "C:/.../whoosh.wav", "t": 12.34, "db": -6}, ...]  (t = saniye; kesim anlari icin)
   istege bagli "kirp" (dosya basindan atlanan sn) + "sure" (calma suresi sn) + "giris" (giris yumusamasi sn, vars. 0,066) + "cikis" (vars. 0,25): atrim + giris / 0,25 sn cikis yumusamasi.
   VideoDna kurgusunun SFX'i icin json'u elle yazma: py sfx_plan.py --plan props.json (Remotion sfxPlani ile birebir).
---video verilirse goruntu kopyalanir (-c:v copy), ses yeni miksle degisir.
+--video verilirse goruntu kopyalanir (-c:v copy), ses yeni miksle degisir; yuvj420p/pc aralikli goruntu bir kez tv/bt709 a cevrilir.
 Muzik: konusma varken sidechain ile ~-12 dB daha kisilir; konusma yokken muzik-db seviyesinde.
 """
 import argparse, json, os, re, subprocess, sys
@@ -110,6 +110,21 @@ def main():
         import shutil
         shutil.copy(gecici, a.yatak_cikti)
         print('yatak (loudnorm oncesi, SFX yok) ->', a.yatak_cikti)
+    # Remotion ciktisi yuvj420p (pc aralik) etiketli olabilir -> Windows oynaticilari acmaz (tuzaklar). Goruntu bir kez
+    # tv/bt709'a cevrilir (CRF 17), sonra her loudnorm denemesinde o dosyadan kopyalanir.
+    renk_gecici = None
+    if a.video:
+        r = calis(['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=pix_fmt,color_range',
+                   '-of', 'csv=p=0', a.video])
+        if 'yuvj' in r.stdout or 'pc' in r.stdout:
+            renk_gecici = os.path.splitext(a.cikti)[0] + '-renk-gecici.mp4'
+            print(f'goruntu {r.stdout.strip()} -> tv/bt709 donusumu (bir kez)')
+            calis(['ffmpeg', '-y', '-v', 'error', '-i', a.video, '-map', '0:v',
+                   '-vf', 'scale=in_range=pc:out_range=tv,format=yuv420p,'
+                   'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709',
+                   '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-color_range', 'tv',
+                   '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', renk_gecici])
+            a.video = renk_gecici
     # iki gecisli loudnorm; AAC kodlamasi tepeyi ~0,5-0,7 dB tasirabilir -> olculen tepe > -1 dBTP ise daha dusuk TP ile yeniden
     for tp_hedef in (-1.5, -2.2, -3.0):
         r = calis(['ffmpeg', '-hide_banner', '-nostats', '-i', gecici, '-af',
@@ -129,6 +144,8 @@ def main():
             break
         print(f'tepe {tp[-1]} dBTP > -1 (TP {tp_hedef}) -> daha dusuk TP ile yeniden')
     os.remove(gecici)
+    if renk_gecici:
+        os.remove(renk_gecici)
     print(f'MIKS -> {a.cikti}  LUFS {I[-1] if I else "?"}  tepe {tp[-1] if tp else "?"} dBTP')
 
 

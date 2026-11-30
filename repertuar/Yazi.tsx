@@ -287,9 +287,18 @@ export const Baslik: React.FC<{ metin: string; ust?: string; tip: BaslikTip; sti
     }
     case 'scramble': {
       const r = rastgele(Math.floor(f / 2) + 3);
+      // yerlesim bastan son haliyle ayni: gercek harf gorunmez yer tutucu, rastgele karakter onun ustune mutlak biner
+      // (rastgele karakter genis olunca satir tasiyip baslik ziplamasin — uzay-en v02 229 sn)
       govde = <div style={{ ...temel, fontFamily: font.mono, fontWeight: 700, letterSpacing: 2 }}>{m.split('').map((c, i) => kr(c, i, (c) => {
         const coz = f > 4 + i * 1.3;
-        return <span key={i} style={{ color: coz ? R : palet.vurgu, opacity: f > i * 0.6 ? 1 : 0 }}>{c === ' ' ? ' ' : coz ? c : KARAKTER[Math.floor(r() * KARAKTER.length)]}</span>;
+        const gor = f > i * 0.6 ? 1 : 0;
+        if (c === ' ' || coz) return <span key={i} style={{ color: R, opacity: gor }}>{c}</span>;
+        return (
+          <span key={i} style={{ position: 'relative', opacity: gor }}>
+            <span style={{ opacity: 0 }}>{c}</span>
+            <span style={{ position: 'absolute', left: 0, top: 0, color: palet.vurgu }}>{KARAKTER[Math.floor(r() * KARAKTER.length)]}</span>
+          </span>
+        );
       }))}</div>;
       break;
     }
