@@ -383,10 +383,11 @@ def miks_json(plan, fps, klasor, T, esik, db_kaydir=0.0, yatak=None):
             # dosyanin en gur 100 ms'si (olcu) yerine GERCEKTE calinan kesitin yuksekligi (kirpma + sure + yumusamalar)
             duz = o[3] - calinan_yukseklik(os.path.join(klasor, s['dosya']), s['kirp'] / fps, sure / fps,
                                            1 / fps if s['kirp'] > 0 else 0, 0 if dogal else 0.25)
-            if yerel > -45:   # sessiz yatakta (ne konusma ne muzik) sabit referans kalir
+            # sessizlik esigi sfx_kontrol ile ayni (final olceginde konusmanin 25 dB alti); yatak loudnorm oncesi -> kazancla cevrilir
+            if yerel + yatak.kazanc >= min(-40.0, A['vo_ref_db'] - 25):
                 db = min(db - db_kaydir + (yerel - A['vo_ref_db']) + duz, tavan)
-            else:
-                db = min(db + duz, tavan)
+            else:   # sessiz yatak: final olceginde sabit vo_ref (sfx_kontrol 'sessiz -> vo_ref') = yatak olceginde vo_ref - kazanc
+                db = min(db - db_kaydir - yatak.kazanc + duz, tavan)
         e = {'dosya': os.path.join(klasor, s['dosya']).replace(os.sep, '/'), 't': round(s['kare'] / fps, 4), 'db': round(db, 2),
              'kirp': round(s['kirp'] / fps, 4), 'sure': round(sure / fps, 4), 'giris': round(1 / fps, 4) if s['kirp'] > 0 else 0,
              'cikis': 0 if dogal else cikis_suresi(s, sure, fps), 'rol': s['rol'], 'havuz': s['havuz'], 'an': round(an, 4), 'hiza': s.get('hiza', 'tepe'),
@@ -426,11 +427,18 @@ def calinan_yukseklik(yol, kirp, sure, giris, cikis):
 
 class Yatak:
     """seslendirme + muzik (SFX'siz) dosyasinin K-yukseklik zarfi; bas_sn: dosyanin video zaman cizgisindeki baslangici"""
-    def __init__(self, yol, bas_sn=0.0, gecikme=0.0):
+    def __init__(self, yol, bas_sn=0.0, gecikme=0.0, hedef=-14.0):
         from sfx_olc import kanallar, k_guc
         self.g = k_guc(kanallar(yol))
         self.c = __import__('numpy').concatenate([[0.0], __import__('numpy').cumsum(self.g)])
         self.bas = bas_sn - gecikme
+        # yatak loudnorm ONCESI (ses_miks --yatak-cikti); final -14 LUFS'e cekilince her sey bu kazancla kayar. Konusma anlari
+        # yataga gore oldugu icin etkilenmez; sessiz anlar sabit vo_ref'e gore kurulur ve sfx_kontrol finali vo_ref ile olcer ->
+        # kazanc hesaba katilmazsa sessizlikteki SFX ~kazanc kadar gur kalir (uzay-en v02: 6 bolum/sayi sesi +1,4..+2,5 dB FAIL)
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', yol, '-af', 'ebur128', '-f', 'null', '-'],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace')
+        I = re.findall(r'I:\s+(-?[\d.]+) LUFS', r.stderr)
+        self.kazanc = (hedef - float(I[-1])) if I else 0.0
 
     def yukseklik(self, a, b):
         i, j = int(max(0, (a - self.bas) * 48000)), int(max(0, (b - self.bas) * 48000))
@@ -636,6 +644,8 @@ def main():
             kaydir = m - T['ayar']['vo_ref_db']
             print(f'VO {m:.1f} LUFS (600 ms K-yukseklik medyani), referans {T["ayar"]["vo_ref_db"]} -> SFX {kaydir:+.1f} dB')
     yatak = Yatak(a.yatak, 0.0, a.yatak_gecikme) if a.yatak else None
+    if yatak is not None:
+        print(f'yatak loudnorm kazanci {yatak.kazanc:+.1f} dB (sessiz anlar buna gore)')
     out = miks_json(plan, fps, klasor, T, zarf_esik(a.repertuar), kaydir, yatak)
     eksik = sorted({e['dosya'] for e in out if not os.path.exists(e['dosya'])})
     cikti = a.cikti or os.path.join(os.path.dirname(os.path.abspath(a.plan)), 'sfx.json')
