@@ -122,7 +122,12 @@ def kart_anahtar(dna, k, sira):
         if k.get('seriler'):
             return 'grafik:yaris'
         g = _varyant(dna, 'grafik', sira)
-        return f"grafik:{g if g and g != 'eleme-izgara' else 'cizgi-isik'}"
+        g = g if g and g != 'eleme-izgara' else 'cizgi-isik'
+        v = k.get('veriler') or []   # Grafik.tsx grafikCizilen taklidi (veri sadakati)
+        meclis_olmaz = g == 'meclis-yarim-daire' and (any(float(x) != int(x) for x in v) or sum(v) > 400)
+        if (g in ('dongu-semasi', 'iliski-cipleri') and len(v) >= 2) or meclis_olmaz:
+            g = 'cubuk-trend'
+        return f'grafik:{g}'
     if t == 'yil':
         return 'yil:yil-tarama'
     if t == 'bolum':

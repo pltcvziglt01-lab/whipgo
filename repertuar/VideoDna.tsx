@@ -5,7 +5,7 @@ import { Dna, EFEKT_BUTCE, YUMUSAK_ARA_SN, dnaStil, dnaVaryant, cerceveSec, imza
   DnaKaynakZemin, DnaKarsilastirma, DnaListe, DnaMedya, DnaSayi, DnaSfx, DnaVurgu, DnaYaris, DnaZaman } from './Dna';
 import { YIL_TARAMA, yilTaramaAdimlari } from './Kart';
 import { HaritaNokta } from './Harita';
-import { YarisSeri } from './Grafik';
+import { YarisSeri, grafikCizilen } from './Grafik';
 import { HudTip } from './Hud';
 import { GecisTip, gecisPlani } from './Gecis';
 import { FontYukle } from './FontYukle';
@@ -95,7 +95,7 @@ export const kartAnahtar = (dna: Dna, k: Kart, sira: number): string => {
   switch (k.tur) {
     case 'kelime': return `kelime:${sira % 2 && dna.baslik2 ? dna.baslik2 : dna.baslik}:${k.yerlesim === 'zemin' ? 'zemin' : 'medya'}`;
     case 'sayi': case 'alinti': case 'liste': case 'zaman': return `${k.tur}:${(dnaVaryant(dna, k.tur, sira) as any)[k.tur]}`;
-    case 'grafik': return k.seriler ? 'grafik:yaris' : `grafik:${grafikTip(dnaVaryant(dna, 'grafik', sira))}`;
+    case 'grafik': return k.seriler ? 'grafik:yaris' : `grafik:${grafikCizilen(grafikTip(dnaVaryant(dna, 'grafik', sira)), k.veriler)}`;
     case 'yil': return 'yil:yil-tarama';
     case 'bolum': return `bolum:${sira % 2 ? 'hayalet-yil' : 'bolum-numarasi'}`;
     case 'coklu': return `coklu:${cokluDuzen(k, sira)}`;

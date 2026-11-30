@@ -45,6 +45,11 @@ TUR_TAVAN, TUR_PENCERE = 3, 120.0
 TAM_EKRAN_DISI = {'coklu'}           # medya duzeni: kart sayilmaz
 ATLA_BOLUM = re.compile(r'\b(KANCA|HOOK|INTRO|CTA|SUBSCRIBE|ABONE|OUTRO|END ?SCREEN)\b', re.I)
 YIL = re.compile(r'\b(1[89]\d{2}|20\d{2})\b')
+# ay adi + gun = tarih, deger degil ('the lock-up ends December 8' -> 180 ile 8 karsilastirmasi oldu, uzay-en v04)
+AY_SONU = re.compile(r'(?i)\b(jan(uary)?|feb(ruary)?|mar(ch)?|apr(il)?|may|june?|july?|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|'
+                     r'dec(ember)?|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|januar|'
+                     r'februar|märz|juni|juli|oktober|dezember|ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|'
+                     r'kasım|aralık)\.?\s*$')
 SKOR = re.compile(r'\b\d{1,2}-\d{1,2}\b')
 PARA = re.compile(r'([£$€])\s?(\d[\d,.]*)\s?([MBK]|BN|MN)?\b', re.I)
 SIRA_NO = re.compile(r'(?:#\s?(\d)|\b(FIRST|SECOND|THIRD|FOURTH|FIFTH)\b|^\s*(\d)[.)]\s)', re.I)
@@ -292,7 +297,7 @@ def d_karsilastirma(veri, tz):
         a, b = ust(k.get('a')), ust(k.get('b'))
         if k.get('tur') == 'kelime':
             ma, mb = re.match(r'^(.+?)\s+(\d+)$', a), re.match(r'^(.+?)\s+(\d+)$', b)
-            if ma and mb and not SKOR.search(a + b):
+            if ma and mb and not SKOR.search(a + b) and not AY_SONU.search(ma.group(1)) and not AY_SONU.search(mb.group(1)):
                 out.append({'tur': 'karsilastirma', 'op': 'donustur', 'i': i, 'skor': 4.5, 'neden': f"'{a} | {b}' iki deger",
                             'kart': {'tur': 'karsilastirma', 'sol': {'ad': ma.group(1), 'deger': int(ma.group(2))}, 'sag': {'ad': mb.group(1), 'deger': int(mb.group(2))}}})
         if k.get('tur') == 'sayi':
@@ -302,7 +307,8 @@ def d_karsilastirma(veri, tz):
             parca = [p for p in NOKTA.split(b) if p]
             m2 = re.match(r'^(.+?)\s+([£$€]?\d[\d,.]*)$', parca[1]) if len(parca) >= 2 else None
             # ikinci deger yil ise (goal for 2030) karsilastirma degil: 10,000 ile 2030 ayni birimde iki sayi sayilmaz
-            if m2 and len(parca) == 2 and sayi_oku(m2.group(2)) and not YIL.fullmatch(m2.group(2).strip('£$€')):
+            if m2 and len(parca) == 2 and sayi_oku(m2.group(2)) and not YIL.fullmatch(m2.group(2).strip('£$€')) \
+                    and not AY_SONU.search(m2.group(1)):
                 ad1 = parca[0].split()
                 birim = ad1[-1] if len(ad1) >= 2 else ''
                 out.append({'tur': 'karsilastirma', 'op': 'donustur', 'i': i, 'skor': 4.5, 'neden': f"'{a} | {b}' ayni birimde iki sayi",

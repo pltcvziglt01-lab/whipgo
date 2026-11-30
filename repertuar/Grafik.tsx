@@ -15,10 +15,21 @@ export type GrafikTip = typeof GRAFIK_TIPLERI[number];
 
 const kisa = (v: number) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(v) >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString(sayiYereli()));
 
+/** VERI SADAKATI: nicel olmayan tipler (dongu-semasi: 3 etiket + ilk deger 'tur sayisi'; iliski-cipleri: yalniz etiket) cok degerli
+ *  seriyi bozar (uzay-en v04: 8 basamakli hisse serisi '×13' dongusu, v03: 1,7 -> 3 -> 13 GW '×2' oldu). meclis-yarim-daire
+ *  degerleri koltuk sayar: tam sayi olmayan ya da toplami 400'u asan seri cizilemez. Bu durumlarda seri cubuk-trend ile cizilir.
+ *  kurgu_denetim.kart_anahtar ayni karari taklit eder. */
+export const grafikCizilen = <T extends string>(tip: T, veriler: number[] = []): T | 'cubuk-trend' => {
+  if ((tip === 'dongu-semasi' || tip === 'iliski-cipleri') && veriler.length >= 2) return 'cubuk-trend';
+  if (tip === 'meclis-yarim-daire' && (veriler.some((v) => !Number.isInteger(v)) || veriler.reduce((a, b) => a + b, 0) > 400)) return 'cubuk-trend';
+  return tip;
+};
+
 type TekSeriProps = { stil: Stil; veriler: number[]; etiketler?: string[]; baslik?: string; birim?: string; gec?: number; sure?: number };
 /** TEK SERI GRAFIK (DnaGrafik buradan cizer): tip cubuk-trend / nokta-oran-izgarasi / cubuk-yarisi ise ilgili bilesene gider,
  *  digerleri cizgi grafik. Hook kullanmaz (yalniz yonlendirir). */
-export const CizgiGrafik: React.FC<TekSeriProps & { tip: Exclude<GrafikTip, 'eleme-izgara'> }> = ({ tip, ...p }) => {
+export const CizgiGrafik: React.FC<TekSeriProps & { tip: Exclude<GrafikTip, 'eleme-izgara'> }> = ({ tip: tip0, ...p }) => {
+  const tip = grafikCizilen(tip0, p.veriler);
   if (tip === 'cubuk-trend') return <CubukTrend {...p} />;
   if (tip === 'nokta-oran-izgarasi') return <NoktaOran {...p} />;
   if (tip === 'meclis-yarim-daire') return <MeclisYarimDaire stil={p.stil} baslik={p.baslik} gec={p.gec} gruplar={p.veriler.map((v, i) => ({ ad: p.etiketler?.[i] ?? `#${i + 1}`, sayi: v }))} />;
