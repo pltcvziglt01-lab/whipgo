@@ -7,7 +7,7 @@ Kullanim:
   Varsayilan DENEME: ne silinecegini ve toplam boyutu listeler, hicbir sey silmez. --sil ile siler.
 
 Silinenler (yeniden uretilebilir):
-  ham render (*-ham.mp4, *_ham.mp4, *raw*.mp4, parca/part render), onizleme*.mp4, *-mixham.wav, kare/frames/tmp/cache
+  ham render (*-ham.mp4, ham.mp4, *raw*.mp4, parcaN / parca-* / part render, gecici.wav), onizleme*.mp4, *-mixham.wav, kare/frames/tmp/cache
   klasorleri, __pycache__, rakip/kaynak klasorundeki indirilmis videolar (KAYNAKCA.tsv ve raporlar kalir),
   Remotion public/<vNN>/ altindaki kopya gorseller ve host videosu (asillari img/ ve heygen/ altinda duruyorsa)
 --final: final mp4'u de siler; YALNIZ --drive klasorunde ayni ad ve AYNI BOYUTTA dosya gorulurse.
@@ -17,8 +17,8 @@ Kalanlar: metin.txt, vo.mp3/wav, cumleler.json, img/ (secilmis gorseller), istem
 """
 import argparse, fnmatch, os, shutil, sys, tempfile, time
 
-DOSYA_DESEN = ['*-ham.mp4', '*_ham.mp4', '*-raw.mp4', '*_raw.mp4', '*-parca-*.mp4', '*_part*.mp4', 'part-*.mp4', 'onizleme*.mp4',
-               '*-onizleme.mp4', '*-mixham.wav', '*.tmp', '*.part', '*.ytdl', 'concat*.txt']
+DOSYA_DESEN = ['*-ham.mp4', '*_ham.mp4', '*-raw.mp4', '*_raw.mp4', '*-parca-*.mp4', 'parca-*.mp4', 'parca[0-9]*.mp4', 'ham.mp4', 'ham[0-9].mp4', '*_part*.mp4', 'part-*.mp4', 'onizleme*.mp4',
+               '*-onizleme.mp4', '*-mixham.wav', '*.tmp', '*.part', '*.ytdl', 'concat*.txt', 'parcalar.txt', 'gecici.wav']
 KLASOR_DESEN = ['kare', 'kareler', 'frames', 'tmp', 'temp', 'cache', '.cache', '__pycache__', 'parcalar', 'parts',
                 'render-tmp', 'remotion-tmp']
 VIDEO_UZANTI = ('.mp4', '.mkv', '.webm', '.mov')
