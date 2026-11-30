@@ -301,7 +301,8 @@ def d_karsilastirma(veri, tz):
                 continue
             parca = [p for p in NOKTA.split(b) if p]
             m2 = re.match(r'^(.+?)\s+([£$€]?\d[\d,.]*)$', parca[1]) if len(parca) >= 2 else None
-            if m2 and len(parca) == 2 and sayi_oku(m2.group(2)):
+            # ikinci deger yil ise (goal for 2030) karsilastirma degil: 10,000 ile 2030 ayni birimde iki sayi sayilmaz
+            if m2 and len(parca) == 2 and sayi_oku(m2.group(2)) and not YIL.fullmatch(m2.group(2).strip('£$€')):
                 ad1 = parca[0].split()
                 birim = ad1[-1] if len(ad1) >= 2 else ''
                 out.append({'tur': 'karsilastirma', 'op': 'donustur', 'i': i, 'skor': 4.5, 'neden': f"'{a} | {b}' ayni birimde iki sayi",

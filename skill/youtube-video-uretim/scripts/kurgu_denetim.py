@@ -1000,15 +1000,28 @@ def yazi_rakip_bulgu(ekran_medyan, gecikme_medyan, r):
     return out
 
 
-def klip_denetle(sureler, ref):
+KANCA_PAY = 0.30   # GOREVLER #48: ilk %30 kanca; rakibin kanca yogunlugu kesim algilayicisinda eksik olculuyor
+
+
+def kanca_disi(cek):
+    """medyan karsilastirmasi icin kanca (videonun ilk %30'u) disindaki cekim sureleri (GOREVLER #48): rakibin
+    'medyan cekim'i cozunme/katman girisini saymayan olcumden sisik; tum videoya uygulaninca kancayi uzatiyordu."""
+    if not cek:
+        return []
+    sinir = KANCA_PAY * max(c['son'] for c in cek)
+    xs = [c['sure'] for c in cek if c['bas'] >= sinir]
+    return xs if len(xs) >= 5 else [c['sure'] for c in cek]
+
+
+def klip_denetle(sureler, ref, medyan_icin=None):
     out = []
     if not sureler:
         return out, {}
-    o = {'medyan': st.median(sureler), 'p90': yuzdelik(sureler, 0.9), 'kisa_oran': sum(s < 0.8 for s in sureler) / len(sureler), 'en_uzun': max(sureler)}
+    o = {'medyan': st.median(medyan_icin or sureler), 'p90': yuzdelik(sureler, 0.9), 'kisa_oran': sum(s < 0.8 for s in sureler) / len(sureler), 'en_uzun': max(sureler)}
     if not ref:
         return out, o
     if abs(o['medyan'] - ref['medyan']) > 0.3 * ref['medyan']:
-        out.append(('FAIL', 'klip-suresi', 'medyan', f"medyan cekim {o['medyan']:.2f} sn, rakip {ref['medyan']:.2f} sn — {'kesimleri seyrelt' if o['medyan'] < ref['medyan'] else 'cumle icine kesim ekle'}", None))
+        out.append(('FAIL', 'klip-suresi', 'medyan', f"medyan cekim (kanca disi) {o['medyan']:.2f} sn, rakip {ref['medyan']:.2f} sn — {'kesimleri seyrelt' if o['medyan'] < ref['medyan'] else 'cumle icine kesim ekle'}", None))
     if o['p90'] > ref['p90'] * 1.4:
         out.append(('UYARI', 'uzun-klipler', 'p90', f"uzun cekimler (p90 {o['p90']:.1f} sn, rakip {ref['p90']:.1f}) — ekranda fazla kaliyor", None))
     if o['kisa_oran'] > ref['kisa_oran'] + 0.12:
@@ -1126,7 +1139,7 @@ def main():
         veri = props['veri']
         cek, yazilar = plan_ogeleri(veri, props.get('dna'))
         bulgular += yazi_denetle(yazilar, veri.get('kelimeler') or [])
-        kb, o = klip_denetle([c['sure'] for c in cek], ref)
+        kb, o = klip_denetle([c['sure'] for c in cek], ref, kanca_disi(cek))
         bulgular += kb + tekrar_denetle(cek)
         cb, _ = cesit_denetle(cek)
         bulgular += cb + varyant_denetle(cek)
@@ -1155,7 +1168,7 @@ def main():
                                       + ('' if olculen_kaynak else f" — kaynak_yazi.py calistirilmamis: py kaynak_yazi.py {public or '<public>'}/{veri.get('klasor', '')} --plan {a.plan}"))
         kartd = dongu([c['kart'] or 'medya' for c in cek])
         bulgular += [b for b in dongu_bulgu(kartd, None, 'kart') if b[0] == 'FAIL']
-        ozet.update({'cekim': len(cek), 'medyan cekim': f"{o['medyan']:.2f} sn", 'p90': f"{o['p90']:.1f} sn", 'en uzun': f"{o['en_uzun']:.1f} sn",
+        ozet.update({'cekim': len(cek), 'medyan cekim (kanca disi)': f"{o['medyan']:.2f} sn", 'p90': f"{o['p90']:.1f} sn", 'en uzun': f"{o['en_uzun']:.1f} sn",
                      'yazi ogesi': len(yazilar), 'seste karsiligi olan yazi': sum(1 for y in yazilar if y.get('eslesme', 0) >= 0.5),
                      'yeterli sure kalan yazi': f"{sum(1 for y in yazilar if y['sure'] >= y['ihtiyac'])}/{len(yazilar)}"})
         g = [y['gecikme'] for y in yazilar if 'gecikme' in y]
@@ -1174,7 +1187,7 @@ def main():
             json.dump(yeni, open(a.duzelt, 'w', encoding='utf-8'), ensure_ascii=False)
             cek2, y2 = plan_ogeleri(yeni['veri'], yeni.get('dna'))
             kb2, kozet2 = kaynak_denetle(yeni, cek2, ky2)
-            b2 = (yazi_denetle(y2, yeni['veri'].get('kelimeler') or []) + klip_denetle([c['sure'] for c in cek2], ref)[0] + tekrar_denetle(cek2)
+            b2 = (yazi_denetle(y2, yeni['veri'].get('kelimeler') or []) + klip_denetle([c['sure'] for c in cek2], ref, kanca_disi(cek2))[0] + tekrar_denetle(cek2)
                   + cesit_denetle(cek2)[0] + varyant_denetle(cek2) + efekt_denetle(yeni)[0]
                   + cerceve_bulgu(cerceve_olc(yeni)) + kb2 + kaynak_karisimi(yeni, sablon)[0])
             toplam = (sum(c['kare'] for c in veri['cekimler']), sum(c['kare'] for c in yeni['veri']['cekimler']))
